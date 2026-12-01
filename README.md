@@ -1,4 +1,4 @@
-# Stripe Tax Tester (M1)
+# Stripe TaxLens (M1)
 
 Stripe Tax 계산·기록을 검증하는 로컬 테스트 앱입니다. 자세한 요구사항은 [PRD.md](PRD.md)를 참고하세요.
 

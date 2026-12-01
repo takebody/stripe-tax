@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { seed } from "./seed";
-import { CARD_NUMBER_FIXES, pickTestCard } from "./testcards";
+import { CARD_NUMBER_FIXES, pickTestCard, pickWorldpayCard } from "./testcards";
 
 const DB_DIR = path.join(process.cwd(), "data");
 const DB_PATH = path.join(DB_DIR, "app.db");
@@ -114,6 +114,7 @@ function init(): DatabaseSync {
   // Migration: per-customer test card used to auto-fill checkout.
   const custCols = db.prepare("PRAGMA table_info(customer)").all() as unknown as { name: string }[];
   if (!custCols.some((c) => c.name === "card_json")) db.exec("ALTER TABLE customer ADD COLUMN card_json TEXT");
+  if (!custCols.some((c) => c.name === "worldpay_card_json")) db.exec("ALTER TABLE customer ADD COLUMN worldpay_card_json TEXT");
   // Migration (M2): PG-specific data (e.g. Worldpay action links) and per-line refund breakdown.
   const orderCols = db.prepare("PRAGMA table_info(orders)").all() as unknown as { name: string }[];
   if (!orderCols.some((c) => c.name === "pg_data_json")) db.exec("ALTER TABLE orders ADD COLUMN pg_data_json TEXT");
@@ -154,6 +155,17 @@ export function assignMissingCards(d: DatabaseSync) {
     const card = pickTestCard((JSON.parse(r.address_json) as { country: string }).country, used);
     used.add(card.number);
     upd.run(JSON.stringify(card), r.id);
+  }
+
+  // Worldpay test cards (Worldpay rejects Stripe's test numbers).
+  const wpRows = d.prepare("SELECT id, worldpay_card_json FROM customer ORDER BY id").all() as unknown as { id: number; worldpay_card_json: string | null }[];
+  const wpUsed = new Set(wpRows.filter((r) => r.worldpay_card_json).map((r) => (JSON.parse(r.worldpay_card_json!) as { number: string }).number));
+  const wpUpd = d.prepare("UPDATE customer SET worldpay_card_json = ? WHERE id = ?");
+  for (const r of wpRows) {
+    if (r.worldpay_card_json) continue;
+    const card = pickWorldpayCard(wpUsed);
+    wpUsed.add(card.number);
+    wpUpd.run(JSON.stringify(card), r.id);
   }
 }
 

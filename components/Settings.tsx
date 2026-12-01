@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, fmtDate, fmtMoney } from "@/lib/format";
 import type { Customer, DeliveryMethod, Env, Preset, Product } from "@/lib/types";
 import { useApp } from "./context";
-import { findTestCard, normalizeCardNumber, TEST_CARDS } from "@/lib/testcards";
+import { findTestCard, findWorldpayCard, normalizeCardNumber, TEST_CARDS, WORLDPAY_TEST_CARDS } from "@/lib/testcards";
 import { Badge, Button, Card, Field, inputCls, Modal, Notice, Spinner } from "./ui";
 
 type Regs = {
@@ -72,7 +72,8 @@ function MockCard() {
   return (
     <Card title="Worldpay mock">
       <p className="mb-3 text-[12px] text-muted">
-        Mode: <b>{boot.worldpay.mode}</b> (<code>WORLDPAY_MODE</code>). The real Worldpay sandbox adapter arrives in M2. Pick what the mock returns:
+        Mode: <b>{boot.worldpay.mode}</b> (<code>WORLDPAY_MODE</code>). Sandbox credentials:{" "}
+        {boot.worldpay.sandboxReady ? <Badge tone="green">SET</Badge> : <Badge tone="amber">MISSING</Badge>}. Set <code>WORLDPAY_MODE=sandbox</code> with <code>WORLDPAY_USERNAME</code> / <code>WORLDPAY_PASSWORD</code> to call the real Try API. Pick what the mock returns:
       </p>
       <div className="flex gap-2">
         {(["success", "refused", "timeout"] as const).map((r) => (
@@ -316,7 +317,7 @@ function CustomersCard({ customers, presets, onChanged }: { customers: Customer[
         <table className="w-full min-w-[700px] text-[12px]">
           <thead>
             <tr className="label-caps text-left">
-              <th className="py-1">Preset</th><th>User no</th><th>Name</th><th>Email</th><th>Ship-to address (used for tax)</th><th>Test card</th><th />
+              <th className="py-1">Preset</th><th>User no</th><th>Name</th><th>Email</th><th>Ship-to address (used for tax)</th><th>Stripe card</th><th>Worldpay card</th><th />
             </tr>
           </thead>
           <tbody>
@@ -332,6 +333,16 @@ function CustomersCard({ customers, presets, onChanged }: { customers: Customer[
                     <>
                       <span className="font-mono text-[11px]">•••• {c.card.number.slice(-4)}</span>{" "}
                       <span className="text-muted">{findTestCard(c.card.number)?.label ?? "custom"}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="whitespace-nowrap">
+                  {c.worldpayCard ? (
+                    <>
+                      <span className="font-mono text-[11px]">•••• {c.worldpayCard.number.slice(-4)}</span>{" "}
+                      <span className="text-muted">{findWorldpayCard(c.worldpayCard.number)?.label ?? "custom"}</span>
                     </>
                   ) : (
                     "—"
@@ -398,6 +409,29 @@ function CustomersCard({ customers, presets, onChanged }: { customers: Customer[
             </Field>
             <Field label="CVC">
               <input className={inputCls} value={ed.editing.card?.cvc ?? ""} onChange={(e) => ed.setEditing({ ...ed.editing!, card: { number: ed.editing!.card?.number ?? "", expiry: ed.editing!.card?.expiry ?? "12/30", cvc: e.target.value } })} />
+            </Field>
+            <Field label="Worldpay test card" className="col-span-2">
+              <select
+                className={inputCls}
+                value={ed.editing.worldpayCard?.number ?? ""}
+                onChange={(e) => {
+                  const n = e.target.value;
+                  if (!n) return ed.setEditing({ ...ed.editing!, worldpayCard: null });
+                  const amex = n.startsWith("34") || n.startsWith("37");
+                  ed.setEditing({ ...ed.editing!, worldpayCard: { number: n, expiry: "12/30", cvc: amex ? "1234" : "123" } });
+                }}
+              >
+                <option value="">Auto-assign an unused card</option>
+                {WORLDPAY_TEST_CARDS.map((t) => {
+                  const owner = customers.find((c) => c.id !== ed.editing!.id && c.worldpayCard?.number === t.number);
+                  return (
+                    <option key={t.number} value={t.number}>
+                      {t.label} — •••• {t.number.slice(-4)}
+                      {owner ? ` (used by ${owner.name})` : ""}
+                    </option>
+                  );
+                })}
+              </select>
             </Field>
           </div>
           {(() => {

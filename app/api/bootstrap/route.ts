@@ -3,6 +3,7 @@ import { listCustomers, listDeliveries, listPresets, listProducts } from "@/lib/
 import { db, getSetting } from "@/lib/db";
 import { keyStatus, stripeKeys } from "@/lib/stripe";
 import type { Env } from "@/lib/types";
+import { worldpayConfig, worldpayMode } from "@/lib/pg/worldpay";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function GET() {
       products: listProducts(),
       deliveries: listDeliveries(),
       envs: { test: envInfo("test"), sandbox: envInfo("sandbox") },
-      worldpay: { mode: process.env.WORLDPAY_MODE || "mock", mockResult: getSetting("worldpay_mock_result", "success") },
+      worldpay: { mode: worldpayMode(), mockResult: getSetting("worldpay_mock_result", "success"), sandboxReady: worldpayConfig().ready },
       webhookSecretSet: !!process.env.STRIPE_WEBHOOK_SECRET,
     };
   });

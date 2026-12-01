@@ -34,6 +34,8 @@ export type Customer = {
   address: Address;
   /** Test card used to auto-fill checkout (number without spaces, MM/YY). */
   card: TestCard | null;
+  /** Worldpay test card (Worldpay rejects Stripe's test numbers). */
+  worldpayCard: TestCard | null;
 };
 
 export type TestCard = { number: string; expiry: string; cvc: string };

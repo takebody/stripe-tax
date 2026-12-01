@@ -10,7 +10,7 @@ export type Bootstrap = {
   products: Product[];
   deliveries: DeliveryMethod[];
   envs: Record<Env, EnvInfo>;
-  worldpay: { mode: string; mockResult: string };
+  worldpay: { mode: string; mockResult: string; sandboxReady: boolean };
   webhookSecretSet: boolean;
 };
 

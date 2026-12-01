@@ -4,7 +4,7 @@ import { loadStripe, type Stripe, type StripeElements } from "@stripe/stripe-js"
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { api, DASHBOARD, fmtMoney } from "@/lib/format";
 import type { CalculationSummary, Customer, OrderRow, TaxBehavior, TaxBreakdownRow } from "@/lib/types";
-import { findTestCard, normalizeCardNumber } from "@/lib/testcards";
+import { findTestCard, findWorldpayCard, normalizeCardNumber } from "@/lib/testcards";
 import { useApp } from "./context";
 import { Badge, Button, Card, CopyText, cx, Field, inputCls, Json, Modal, Notice, Spinner, StatusBadge } from "./ui";
 
@@ -266,14 +266,19 @@ export default function Checkout() {
                       </dd>
                       <dt className="label-caps">Test card</dt>
                       <dd className="text-right">
-                        {customer.card ? (
-                          <>
-                            <span className="font-mono">•••• {customer.card.number.slice(-4)}</span>{" "}
-                            <span className="text-muted">{findTestCard(customer.card.number)?.label ?? "custom"}</span>
-                          </>
-                        ) : (
-                          <span className="text-muted">none</span>
-                        )}
+                        {(() => {
+                          // Show the card for the selected PG (each PG needs its own test numbers).
+                          const c = mode === "worldpay" ? customer.worldpayCard : customer.card;
+                          const label = mode === "worldpay" ? (c ? findWorldpayCard(c.number)?.label : undefined) : c ? findTestCard(c.number)?.label : undefined;
+                          return c ? (
+                            <>
+                              <span className="font-mono">•••• {c.number.slice(-4)}</span> <span className="text-muted">{label ?? "custom"}</span>{" "}
+                              <Badge tone={mode === "worldpay" ? "blue" : "purple"}>{mode === "worldpay" ? "WORLDPAY" : "STRIPE"}</Badge>
+                            </>
+                          ) : (
+                            <span className="text-muted">none</span>
+                          );
+                        })()}
                       </dd>
                       <dt className="label-caps">Ships from</dt>
                       <dd className="text-right">
@@ -644,8 +649,9 @@ function formatCard(n: string) {
   return normalizeCardNumber(n).replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
+/** Worldpay card fields: uses the customer's Worldpay test card (Worldpay rejects Stripe numbers). */
 function cardFor(customer: Customer | undefined) {
-  const c = customer?.card;
+  const c = customer?.worldpayCard;
   return { number: c ? formatCard(c.number) : "", expiry: c?.expiry ?? "12/30", cvc: c?.cvc ?? "123", name: customer?.name ?? "Test User" };
 }
 

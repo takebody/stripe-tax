@@ -17,10 +17,15 @@ export function getPreset(id: number): Preset | undefined {
   return r ? toPreset(r) : undefined;
 }
 
-type CustomerRow = Omit<Customer, "address" | "card"> & { address_json: string; card_json: string | null };
+type CustomerRow = Omit<Customer, "address" | "card" | "worldpayCard"> & { address_json: string; card_json: string | null; worldpay_card_json: string | null };
 const toCustomer = (r: CustomerRow): Customer => {
-  const { address_json, card_json, ...rest } = r;
-  return { ...rest, address: JSON.parse(address_json) as Address, card: card_json ? (JSON.parse(card_json) as TestCard) : null };
+  const { address_json, card_json, worldpay_card_json, ...rest } = r;
+  return {
+    ...rest,
+    address: JSON.parse(address_json) as Address,
+    card: card_json ? (JSON.parse(card_json) as TestCard) : null,
+    worldpayCard: worldpay_card_json ? (JSON.parse(worldpay_card_json) as TestCard) : null,
+  };
 };
 
 export function listCustomers(): Customer[] {

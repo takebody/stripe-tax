@@ -58,8 +58,36 @@ export function Spinner({ className }: { className?: string }) {
   return <span className={cx("inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent", className)} />;
 }
 
+// Syntax colours: keys gold, strings green, numbers blue, booleans/null purple, punctuation light grey.
+const JSON_TOKEN = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+
+function highlightJson(text: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  let i = 0;
+  for (const m of text.matchAll(JSON_TOKEN)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    if (m[1] !== undefined) {
+      if (m[2] !== undefined) {
+        out.push(<span key={i++} className="text-[#f0b429]">{m[1]}</span>, m[2]);
+      } else {
+        out.push(<span key={i++} className="text-[#8fd16a]">{m[1]}</span>);
+      }
+    } else if (m[3] !== undefined) {
+      out.push(<span key={i++} className="text-[#c792ea]">{m[3]}</span>);
+    } else {
+      out.push(<span key={i++} className="text-[#7fb8ff]">{m[4]}</span>);
+    }
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 export function Json({ value, className }: { value: unknown; className?: string }) {
-  return <pre className={cx("json scroll-thin max-h-96 overflow-auto rounded-lg bg-[#0f1424] p-3 text-[#d6deeb]", className)}>{JSON.stringify(value, null, 2)}</pre>;
+  const text = JSON.stringify(value, null, 2) ?? "undefined";
+  return <pre className={cx("json scroll-thin max-h-96 overflow-auto rounded-lg bg-[#0f1424] p-3 text-[#e6e9f0]", className)}>{highlightJson(text)}</pre>;
 }
 
 export function CopyText({ text, className }: { text: string; className?: string }) {

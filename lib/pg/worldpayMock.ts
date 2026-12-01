@@ -42,7 +42,7 @@ export async function worldpayMockPay(args: {
         billingAddress: { address1: args.billing.line1, city: args.billing.city, postalCode: args.billing.postal_code, countryCode: args.billing.country },
         cvc: args.card.cvc,
       },
-      narrative: { line1: "Stripe Tax Tester" },
+      narrative: { line1: "Stripe TaxLens" },
       value: { currency: args.currency.toUpperCase(), amount: args.amount },
       settlement: { auto: true },
     },

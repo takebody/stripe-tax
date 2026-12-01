@@ -37,19 +37,20 @@ function upsert(entity: string, b: any) {
     case "customers": {
       const a = b.address ?? {};
       const address = JSON.stringify({ line1: str(a.line1, "address.line1"), line2: a.line2 || undefined, city: str(a.city, "address.city"), state: a.state || undefined, postal_code: str(a.postal_code, "address.postal_code"), country: str(a.country, "address.country").toUpperCase() });
-      const c = b.card;
-      let card: string | null = null;
-      if (c && String(c.number ?? "").trim()) {
+      const cardOf = (c: any, label: string): string | null => {
+        if (!c || !String(c.number ?? "").trim()) return null;
         const number = normalizeCardNumber(String(c.number));
-        if (!/^\d{13,19}$/.test(number)) throw new InputError("card.number must be 13–19 digits");
-        if (!/^\d{2}\/\d{2}$/.test(String(c.expiry ?? ""))) throw new InputError("card.expiry must be MM/YY");
-        if (!/^\d{3,4}$/.test(String(c.cvc ?? ""))) throw new InputError("card.cvc must be 3–4 digits");
-        card = JSON.stringify({ number, expiry: String(c.expiry), cvc: String(c.cvc) });
-      }
-      const vals = [Number(b.preset_id), str(b.user_no, "user_no"), str(b.name, "name"), str(b.email, "email"), address, card];
-      if (id) d.prepare("UPDATE customer SET preset_id=?, user_no=?, name=?, email=?, address_json=?, card_json=? WHERE id=?").run(...vals, id);
-      else d.prepare("INSERT INTO customer(preset_id, user_no, name, email, address_json, card_json) VALUES(?,?,?,?,?,?)").run(...vals);
-      // Empty card → give the customer the next unused test card.
+        if (!/^\d{13,19}$/.test(number)) throw new InputError(`${label}.number must be 13–19 digits`);
+        if (!/^\d{2}\/\d{2}$/.test(String(c.expiry ?? ""))) throw new InputError(`${label}.expiry must be MM/YY`);
+        if (!/^\d{3,4}$/.test(String(c.cvc ?? ""))) throw new InputError(`${label}.cvc must be 3–4 digits`);
+        return JSON.stringify({ number, expiry: String(c.expiry), cvc: String(c.cvc) });
+      };
+      const card = cardOf(b.card, "card");
+      const wpCard = cardOf(b.worldpayCard, "worldpayCard");
+      const vals = [Number(b.preset_id), str(b.user_no, "user_no"), str(b.name, "name"), str(b.email, "email"), address, card, wpCard];
+      if (id) d.prepare("UPDATE customer SET preset_id=?, user_no=?, name=?, email=?, address_json=?, card_json=?, worldpay_card_json=? WHERE id=?").run(...vals, id);
+      else d.prepare("INSERT INTO customer(preset_id, user_no, name, email, address_json, card_json, worldpay_card_json) VALUES(?,?,?,?,?,?,?)").run(...vals);
+      // Empty card → give the customer the next unused test card (Stripe and Worldpay).
       assignMissingCards(d);
       return;
     }

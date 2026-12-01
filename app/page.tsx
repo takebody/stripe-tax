@@ -19,7 +19,7 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 ];
 
 const MODES: { id: Mode; label: string; tag: string }[] = [
-  { id: "stripe", label: "Stripe PG", tag: "STRIPE" },
+  { id: "stripe", label: "Stripe", tag: "STRIPE" },
   { id: "worldpay", label: "Worldpay", tag: "WORLDPAY" },
 ];
 
@@ -104,10 +104,16 @@ export default function Home() {
         <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-5 py-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand text-[13px] font-black text-white">ST</div>
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#635BFF]" aria-label="Stripe">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 fill-white" aria-hidden="true">
+                  <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.594-7.305h.003z" />
+                </svg>
+              </div>
               <div>
-                <div className="text-[15px] font-extrabold tracking-tight">Stripe Tax Tester</div>
-                <div className="label-caps !text-[9px]">Tax verification · v0.1 (M1)</div>
+                <div className="text-[15px] font-extrabold tracking-tight">
+                  <span className="text-[#635BFF]">Stripe</span> TaxLens
+                </div>
+                <div className="label-caps !text-[9px]">Tax verification · v0.2 (M2)</div>
               </div>
             </div>
             <nav className="flex flex-wrap gap-1 rounded-xl border border-line bg-canvas p-1">
@@ -177,7 +183,6 @@ export default function Home() {
                       className={cx("rounded-md px-2.5 py-1 text-[11px] font-bold", mode === m.id ? "bg-accent text-white" : "text-muted hover:text-ink")}
                     >
                       {m.label}
-                      {m.id === "worldpay" && <span className="ml-1 opacity-75">({boot.worldpay.mode})</span>}
                     </button>
                   ))}
                   <button disabled className="rounded-md px-2.5 py-1 text-[11px] font-bold text-muted/50" title="Arrives in M3">

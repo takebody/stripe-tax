@@ -29,6 +29,35 @@ export const CARD_NUMBER_FIXES: Record<string, string> = {
   "378282246310005": "371449635398431",
 };
 
+/**
+ * Worldpay (Access Worldpay Try) rejects Stripe's test numbers ("Card number is invalid"),
+ * so each customer also gets a Worldpay test card. All verified as "authorized" on Try
+ * (2026-12-01). Last 4 digits are unique and don't overlap the Stripe cards above.
+ */
+export const WORLDPAY_TEST_CARDS: { number: string; label: string }[] = [
+  { number: "4444333322221111", label: "Visa" },
+  { number: "4000000000001091", label: "Visa" },
+  { number: "5454545454545454", label: "Mastercard" },
+  { number: "2221000000000009", label: "Mastercard (2-series)" },
+  { number: "5163613613613613", label: "Mastercard" },
+  { number: "343434343434343", label: "American Express" },
+  { number: "370000000000002", label: "American Express" },
+  { number: "378282246310005", label: "American Express" },
+  { number: "6759649826438453", label: "Maestro" },
+];
+
+export function findWorldpayCard(number: string) {
+  const n = normalizeCardNumber(number);
+  return WORLDPAY_TEST_CARDS.find((c) => c.number === n);
+}
+
+const cvcFor = (n: string) => (n.startsWith("34") || n.startsWith("37") ? "1234" : "123");
+
+export function pickWorldpayCard(used: Set<string>) {
+  const card = WORLDPAY_TEST_CARDS.find((c) => !used.has(c.number)) ?? WORLDPAY_TEST_CARDS[0];
+  return { number: card.number, expiry: "12/30", cvc: cvcFor(card.number) };
+}
+
 export const normalizeCardNumber = (n: string) => n.replace(/\D/g, "");
 
 export function findTestCard(number: string) {

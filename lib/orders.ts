@@ -113,7 +113,7 @@ export async function createOrder(input: {
         payment_method: def.pm,
         confirm: true,
         capture_method: "automatic",
-        description: `Stripe Tax Tester ${id}`,
+        description: `Stripe TaxLens ${id}`,
         receipt_email: customer.email,
         metadata: { order_id: id, tax_calculation: calc.id, pg: "stripe", test_card: def.label },
       },
@@ -139,7 +139,7 @@ export async function createOrder(input: {
         // Stripe rejects confirming such Elements against automatic_payment_methods / payment_method_types.
         allowed_payment_method_types: ["card"],
         capture_method: "automatic",
-        description: `Stripe Tax Tester ${id}`,
+        description: `Stripe TaxLens ${id}`,
         receipt_email: customer.email,
         metadata: { order_id: id, tax_calculation: calc.id, pg: "stripe" },
       },
